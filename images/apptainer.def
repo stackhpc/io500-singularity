@@ -1,0 +1,32 @@
+Bootstrap: docker
+From: ubuntu:24.04
+Stage: build
+
+%post
+    apt update
+    apt install -y libopenmpi-dev git pkg-config make
+ 
+    # Do the io500 installation
+    git clone https://github.com/IO500/io500.git --depth=1 -b io500-sc25_v1 io500 && rm -rf .git
+    cd io500 && ./prepare.sh
+
+    # Mark openmpi as manually installed to prevent purging
+    apt install -y openmpi-bin
+
+    # Cleanup packages not needed at runtime
+    apt remove --purge -y libopenmpi-dev git pkg-config make
+    apt autoremove -y
+    apt clean
+
+%environment
+    export PATH=/io500:$PATH
+
+%runscript
+    io500 "$@"
+
+%labels
+    Version io500-sc25_v1
+
+%test
+    io500 -h
+    exit $?
